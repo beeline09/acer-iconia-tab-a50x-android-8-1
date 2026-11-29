@@ -1,0 +1,109 @@
+diff --git a/hardware/qcom/display/msm8994/libcopybit/Android.mk b/hardware/qcom/display/msm8994/libcopybit/Android.mk
+index 7b12310c0362a4ce7e147836d336d4957d57fe7b..879f2af5dbf5568a4f43e2eee90d4029c2a01401 100644
+--- a/hardware/qcom/display/msm8994/libcopybit/Android.mk
++++ b/hardware/qcom/display/msm8994/libcopybit/Android.mk
+@@ -22,7 +22,7 @@ include $(BUILD_COPY_HEADERS)
+ 
+ include $(CLEAR_VARS)
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := copybit.$(TARGET_BOARD_PLATFORM)
+ LOCAL_MODULE_RELATIVE_PATH    := hw
+diff --git a/hardware/qcom/display/msm8994/libgralloc/Android.mk b/hardware/qcom/display/msm8994/libgralloc/Android.mk
+index ac3d4929ee23985a39f37af396c3f094721492f0..eb455f415f47ac05621fa35d64fb2cec5835266c 100644
+--- a/hardware/qcom/display/msm8994/libgralloc/Android.mk
++++ b/hardware/qcom/display/msm8994/libgralloc/Android.mk
+@@ -18,7 +18,7 @@ include $(LOCAL_PATH)/../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := gralloc.$(TARGET_BOARD_PLATFORM)
+ LOCAL_MODULE_RELATIVE_PATH    := hw
+@@ -46,7 +46,7 @@ include $(BUILD_SHARED_LIBRARY)
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := libmemalloc
+ LOCAL_MODULE_TAGS             := optional
+diff --git a/hardware/qcom/display/msm8994/libhdmi/Android.mk b/hardware/qcom/display/msm8994/libhdmi/Android.mk
+index 1aab46d8a473d35db610b7772bf2dade07e9dc7c..75b5da3bea1e52da96d355d1a21f7d8e431c4a81 100644
+--- a/hardware/qcom/display/msm8994/libhdmi/Android.mk
++++ b/hardware/qcom/display/msm8994/libhdmi/Android.mk
+@@ -3,7 +3,7 @@ include $(LOCAL_PATH)/../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := libhdmi
+ LOCAL_MODULE_TAGS             := optional
+diff --git a/hardware/qcom/display/msm8994/libhwcomposer/Android.mk b/hardware/qcom/display/msm8994/libhwcomposer/Android.mk
+index 9ae742d39edeb423943eecec719805762df5c23f..f806b17ad6dae4b06ab767fe0d30b582f61fd992 100644
+--- a/hardware/qcom/display/msm8994/libhwcomposer/Android.mk
++++ b/hardware/qcom/display/msm8994/libhwcomposer/Android.mk
+@@ -3,7 +3,7 @@ include $(LOCAL_PATH)/../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := hwcomposer.$(TARGET_BOARD_PLATFORM)
+ LOCAL_MODULE_RELATIVE_PATH    := hw
+diff --git a/hardware/qcom/display/msm8994/liboverlay/Android.mk b/hardware/qcom/display/msm8994/liboverlay/Android.mk
+index 26a058f2bcc12f142e88d41cc8ef87ea1e8d63a9..91d26d3ac2580ff10ac7d1f405b3dc521a41d8ba 100644
+--- a/hardware/qcom/display/msm8994/liboverlay/Android.mk
++++ b/hardware/qcom/display/msm8994/liboverlay/Android.mk
+@@ -3,7 +3,7 @@ include $(LOCAL_PATH)/../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := liboverlay
+ LOCAL_MODULE_TAGS             := optional
+diff --git a/hardware/qcom/display/msm8994/libqdutils/Android.mk b/hardware/qcom/display/msm8994/libqdutils/Android.mk
+index e9861a082c63637302099670b1a7f5ddf454de09..645d7cc57359d53d3c784b5212ad4de3cf9b0155 100644
+--- a/hardware/qcom/display/msm8994/libqdutils/Android.mk
++++ b/hardware/qcom/display/msm8994/libqdutils/Android.mk
+@@ -3,7 +3,7 @@ include $(LOCAL_PATH)/../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := libqdutils
+ LOCAL_MODULE_TAGS             := optional
+@@ -23,7 +23,7 @@ include $(BUILD_SHARED_LIBRARY)
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_COPY_HEADERS_TO           := $(common_header_export_path)
+ LOCAL_COPY_HEADERS              := qdMetaData.h
+diff --git a/hardware/qcom/display/msm8994/libqservice/Android.mk b/hardware/qcom/display/msm8994/libqservice/Android.mk
+index 924791dabdc3db6c6031b275b7a16eb4489930df..d0a375dca9e731dde53197abb065db0aa8fd0bc7 100644
+--- a/hardware/qcom/display/msm8994/libqservice/Android.mk
++++ b/hardware/qcom/display/msm8994/libqservice/Android.mk
+@@ -3,7 +3,7 @@ include $(LOCAL_PATH)/../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_MODULE                  := libqservice
+ LOCAL_MODULE_TAGS             := optional

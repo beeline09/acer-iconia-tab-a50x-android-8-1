@@ -1,0 +1,95 @@
+diff --git a/system/sepolicy/private/app.te b/system/sepolicy/private/app.te
+index 9251ed9cbeeabfc407c393192717fe63df971978..aa9c5d77e64b2c35d738042dddea800d25be37db 100644
+--- a/system/sepolicy/private/app.te
++++ b/system/sepolicy/private/app.te
+@@ -540,3 +540,4 @@ neverallow {
+   -bluetooth
+   -system_app
+ } bluetooth_prop:file create_file_perms;
++
+diff --git a/system/sepolicy/private/domain.te b/system/sepolicy/private/domain.te
+index d37a0bd2656f0bcca2abf6e41b22aee93158c20f..2fe42e32111503629f05b7cfdeb125eca670a100 100644
+--- a/system/sepolicy/private/domain.te
++++ b/system/sepolicy/private/domain.te
+@@ -16,3 +16,4 @@ neverallow {
+ 
+ # Limit ability to generate hardware unique device ID attestations to priv_apps
+ neverallow { domain -priv_app } *:keystore_key gen_unique_id;
++
+diff --git a/system/sepolicy/private/property_contexts b/system/sepolicy/private/property_contexts
+index 8eb2f28b268205519818a351f70e8735d1307748..1bb297d0cb69e688edf06dd62269c0224fb34931 100644
+--- a/system/sepolicy/private/property_contexts
++++ b/system/sepolicy/private/property_contexts
+@@ -112,3 +112,6 @@ wlan.                   u:object_r:wifi_prop:s0
+ 
+ # hwservicemanager properties
+ hwservicemanager.       u:object_r:hwservicemanager_prop:s0
++
++# --- picasso 7.1 перенос ---
++sys.refresh_theme       u:object_r:theme_prop:s0
+diff --git a/system/sepolicy/private/seapp_contexts b/system/sepolicy/private/seapp_contexts
+index a97fc70552313b4c51a14a48a444978d87b9e05b..2509bc97a8475fe892d88b770bbeae070d945b5b 100644
+--- a/system/sepolicy/private/seapp_contexts
++++ b/system/sepolicy/private/seapp_contexts
+@@ -108,3 +108,5 @@ user=_app isV2App=true isEphemeralApp=true domain=ephemeral_app type=app_data_fi
+ user=_app isPrivApp=true domain=priv_app type=app_data_file levelFrom=user
+ user=_app minTargetSdkVersion=26 domain=untrusted_app type=app_data_file levelFrom=user
+ user=_app domain=untrusted_app_25 type=app_data_file levelFrom=user
++
++# --- picasso 7.1 перенос ---
+diff --git a/system/sepolicy/private/service_contexts b/system/sepolicy/private/service_contexts
+index a82243ffb8423229b51adfea67bf75cd9ba777b5..a89a406188ab3ad471e4f90fd7f00b64bb3117d7 100644
+--- a/system/sepolicy/private/service_contexts
++++ b/system/sepolicy/private/service_contexts
+@@ -106,7 +106,6 @@ nfc                                       u:object_r:nfc_service:s0
+ notification                              u:object_r:notification_service:s0
+ oem_lock                                  u:object_r:oem_lock_service:s0
+ otadexopt                                 u:object_r:otadexopt_service:s0
+-overlay                                   u:object_r:overlay_service:s0
+ package                                   u:object_r:package_service:s0
+ package_native                            u:object_r:package_native_service:s0
+ permission                                u:object_r:permission_service:s0
+@@ -172,3 +171,6 @@ wificond                                  u:object_r:wificond_service:s0
+ wifiaware                                 u:object_r:wifiaware_service:s0
+ window                                    u:object_r:window_service:s0
+ *                                         u:object_r:default_android_service:s0
++
++# --- picasso 7.1 перенос ---
++interfacer                                u:object_r:interfacer_service:s0
+diff --git a/system/sepolicy/private/untrusted_app.te b/system/sepolicy/private/untrusted_app.te
+index 93a73f143b75eaabcb03925b62f73767d1a0acc5..287fb7083da8dd08fb6887d70e2d9d9e1e67feae 100644
+--- a/system/sepolicy/private/untrusted_app.te
++++ b/system/sepolicy/private/untrusted_app.te
+@@ -35,3 +35,8 @@ create_pty(untrusted_app)
+ neverallow untrusted_app system_server:udp_socket {
+         accept append bind create getopt ioctl listen lock name_bind
+         relabelfrom relabelto setattr setopt shutdown };
++
++# --- picasso 7.1 перенос ---
++# Allow AOPT to call module_request
++allow untrusted_app kernel:system module_request;
++
+diff --git a/system/sepolicy/public/property.te b/system/sepolicy/public/property.te
+index 95efcaa78976be57be0316702a3810b5d954aa33..bbe26b31d4d106f5c3edfdb9c93d65448d4d4551 100644
+--- a/system/sepolicy/public/property.te
++++ b/system/sepolicy/public/property.te
+@@ -40,6 +40,7 @@ type powerctl_prop, property_type, core_property_type;
+ type radio_prop, property_type, core_property_type;
+ type restorecon_prop, property_type, core_property_type;
+ type safemode_prop, property_type;
++type theme_prop, property_type;
+ type serialno_prop, property_type;
+ type shell_prop, property_type, core_property_type;
+ type system_prop, property_type, core_property_type;
+diff --git a/system/sepolicy/public/service.te b/system/sepolicy/public/service.te
+index e97b864db39d4a3c4d978fc6e660b18137abf384..166744ecd6819dd97f37839fa6e64954fe573b78 100644
+--- a/system/sepolicy/public/service.te
++++ b/system/sepolicy/public/service.te
+@@ -79,6 +79,7 @@ type hardware_service, system_server_service, service_manager_type;
+ type hardware_properties_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;
+ type hdmi_control_service, system_api_service, system_server_service, service_manager_type;
+ type input_method_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;
++type interfacer_service, app_api_service, system_server_service, service_manager_type;
+ type input_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;
+ type imms_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;
+ type ipsec_service, app_api_service, ephemeral_app_api_service, system_server_service, service_manager_type;

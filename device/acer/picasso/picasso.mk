@@ -16,3 +16,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.lmk.upgrade_pressure=40 \
     ro.lmk.downgrade_pressure=60 \
     persist.sys.use_16bpp_alpha=1
+
+# Журнал загрузки целиком: буфер logd задаётся в ramdisk (default.prop) — регистратор стартует раньше,
+# чем init читает свойства системы, а в low_ram буфер по умолчанию всего 64 КБ
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES += ro.logd.size=8M

@@ -1,0 +1,61 @@
+diff --git a/device/lge/bullhead/camera/QCamera2/Android.mk b/device/lge/bullhead/camera/QCamera2/Android.mk
+index 1fc52b1e0f365b3180e03f4284a8d4a9b670d0a9..1d374ba23530bb52dc5b2bf03b0696d3bab9d824 100644
+--- a/device/lge/bullhead/camera/QCamera2/Android.mk
++++ b/device/lge/bullhead/camera/QCamera2/Android.mk
+@@ -5,7 +5,7 @@ LOCAL_PATH:= $(call my-dir)
+ include $(CLEAR_VARS)
+ 
+ # Too many clang warnings/errors, see b/23163853.
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_SRC_FILES := \
+         util/QCameraCmdThread.cpp \
+diff --git a/device/lge/bullhead/camera/QCamera2/stack/mm-camera-interface/Android.mk b/device/lge/bullhead/camera/QCamera2/stack/mm-camera-interface/Android.mk
+index cef137d1548da8a844a1a8b200f50c1baa7ecbe5..1905897dc531af9f814c616e2ad55b2c108423fe 100644
+--- a/device/lge/bullhead/camera/QCamera2/stack/mm-camera-interface/Android.mk
++++ b/device/lge/bullhead/camera/QCamera2/stack/mm-camera-interface/Android.mk
+@@ -5,7 +5,7 @@ include $(LOCAL_PATH)/../../../common.mk
+ include $(CLEAR_VARS)
+ 
+ # Too many clang warnings/errors, see b/23163853.
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ MM_CAM_FILES := \
+         src/mm_camera_interface.c \
+diff --git a/device/lge/bullhead/camera/QCamera2/stack/mm-camera-test/Android.mk b/device/lge/bullhead/camera/QCamera2/stack/mm-camera-test/Android.mk
+index 62fe7ce23884eb05025e126fec6746d153a2eef1..1601e9971691e4acc84275cc178a9d759d52a2c1 100644
+--- a/device/lge/bullhead/camera/QCamera2/stack/mm-camera-test/Android.mk
++++ b/device/lge/bullhead/camera/QCamera2/stack/mm-camera-test/Android.mk
+@@ -6,7 +6,7 @@ include $(LOCAL_PATH)/../../../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_CFLAGS:= \
+         -DAMSS_VERSION=$(AMSS_VERSION) \
+@@ -117,7 +117,7 @@ include $(BUILD_EXECUTABLE)
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_CFLAGS:= \
+         -DAMSS_VERSION=$(AMSS_VERSION) \
+diff --git a/device/lge/bullhead/camera/QCamera2/stack/mm-jpeg-interface/Android.mk b/device/lge/bullhead/camera/QCamera2/stack/mm-jpeg-interface/Android.mk
+index 90527f571d4b87b0973ddcf9c325ecbc1c674046..acaa9c25a7018a55938637f3c49bbc0a3f9558a2 100644
+--- a/device/lge/bullhead/camera/QCamera2/stack/mm-jpeg-interface/Android.mk
++++ b/device/lge/bullhead/camera/QCamera2/stack/mm-jpeg-interface/Android.mk
+@@ -5,7 +5,7 @@ include $(LOCAL_PATH)/../../../common.mk
+ include $(CLEAR_VARS)
+ 
+ # Too many clang warnings/errors, see b/23163853.
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_32_BIT_ONLY := $(BOARD_QTI_CAMERA_32BIT_ONLY)
+ LOCAL_CFLAGS+= -D_ANDROID_

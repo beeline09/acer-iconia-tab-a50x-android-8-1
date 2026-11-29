@@ -4,6 +4,14 @@ on init
     write /sys/class/android_usb/android0/f_rndis/vendorID 0502
     write /sys/class/android_usb/android0/f_rndis/wceis 1
 
+# adbd в Android 8.1 работает от uid shell и обращается к /dev/usb-ffs/adb/ep0:
+# вход в /dev/usb-ffs должен быть разрешён всем (0771), иначе adbd не находит дескрипторы
+# и USB-отладка не поднимается.
+    mkdir /dev/usb-ffs 0771 system system
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    write /sys/class/android_usb/android0/f_ffs/aliases adb
+
 on boot
     write /sys/class/android_usb/android0/iManufacturer ${ro.product.manufacturer}
     write /sys/class/android_usb/android0/iProduct ${ro.product.model}

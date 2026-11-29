@@ -1,0 +1,13 @@
+diff --git a/system/vold/cryptfs.cpp b/system/vold/cryptfs.cpp
+index e603c90cc4e0258d6a343e7f302a5f104cd2ef69..b52506b038f458a84156bff2162cf5f84d83cca0 100644
+--- a/system/vold/cryptfs.cpp
++++ b/system/vold/cryptfs.cpp
+@@ -2891,7 +2891,7 @@ void cryptfs_clear_password()
+ int cryptfs_isConvertibleToFBE()
+ {
+     struct fstab_rec* rec = fs_mgr_get_entry_for_mount_point(fstab, DATA_MNT_POINT);
+-    return fs_mgr_is_convertible_to_fbe(rec) ? 1 : 0;
++    return rec && fs_mgr_is_convertible_to_fbe(rec) ? 1 : 0;
+ }
+ 
+ int cryptfs_create_default_ftr(struct crypt_mnt_ftr* crypt_ftr, __attribute__((unused))int key_length)

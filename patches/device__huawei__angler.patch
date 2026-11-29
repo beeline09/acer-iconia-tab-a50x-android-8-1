@@ -1,0 +1,61 @@
+diff --git a/device/huawei/angler/camera/QCamera2/Android.mk b/device/huawei/angler/camera/QCamera2/Android.mk
+index 433b3438ba445304d2cae8eadeda0fd45cf1e943..471e424deb1511d8391b4267076d8ff6945e3452 100644
+--- a/device/huawei/angler/camera/QCamera2/Android.mk
++++ b/device/huawei/angler/camera/QCamera2/Android.mk
+@@ -5,7 +5,7 @@ LOCAL_PATH:= $(call my-dir)
+ include $(CLEAR_VARS)
+ 
+ # Too many clang warnings/errors, see b/23163853.
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_SRC_FILES := \
+         util/QCameraCmdThread.cpp \
+diff --git a/device/huawei/angler/camera/QCamera2/stack/mm-camera-interface/Android.mk b/device/huawei/angler/camera/QCamera2/stack/mm-camera-interface/Android.mk
+index cef137d1548da8a844a1a8b200f50c1baa7ecbe5..1905897dc531af9f814c616e2ad55b2c108423fe 100644
+--- a/device/huawei/angler/camera/QCamera2/stack/mm-camera-interface/Android.mk
++++ b/device/huawei/angler/camera/QCamera2/stack/mm-camera-interface/Android.mk
+@@ -5,7 +5,7 @@ include $(LOCAL_PATH)/../../../common.mk
+ include $(CLEAR_VARS)
+ 
+ # Too many clang warnings/errors, see b/23163853.
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ MM_CAM_FILES := \
+         src/mm_camera_interface.c \
+diff --git a/device/huawei/angler/camera/QCamera2/stack/mm-camera-test/Android.mk b/device/huawei/angler/camera/QCamera2/stack/mm-camera-test/Android.mk
+index 74c7b3b8bbf3286b601ded89783341eb746ff91f..53f6fdd0f762a00e82e940d15f324a251bf71bcd 100644
+--- a/device/huawei/angler/camera/QCamera2/stack/mm-camera-test/Android.mk
++++ b/device/huawei/angler/camera/QCamera2/stack/mm-camera-test/Android.mk
+@@ -6,7 +6,7 @@ include $(LOCAL_PATH)/../../../common.mk
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_CFLAGS:= \
+         -DAMSS_VERSION=$(AMSS_VERSION) \
+@@ -117,7 +117,7 @@ include $(BUILD_EXECUTABLE)
+ include $(CLEAR_VARS)
+ 
+ # b/24171136 many files not compiling with clang/llvm yet
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_CFLAGS:= \
+         -DAMSS_VERSION=$(AMSS_VERSION) \
+diff --git a/device/huawei/angler/camera/QCamera2/stack/mm-jpeg-interface/Android.mk b/device/huawei/angler/camera/QCamera2/stack/mm-jpeg-interface/Android.mk
+index cc270e29b70e9c4f2678717e912bb270ddf82be6..7d89b6c01a38b577fd2d27b8eb782023420103fd 100644
+--- a/device/huawei/angler/camera/QCamera2/stack/mm-jpeg-interface/Android.mk
++++ b/device/huawei/angler/camera/QCamera2/stack/mm-jpeg-interface/Android.mk
+@@ -5,7 +5,7 @@ include $(LOCAL_PATH)/../../../common.mk
+ include $(CLEAR_VARS)
+ 
+ # Too many clang warnings/errors, see b/23163853.
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ 
+ LOCAL_32_BIT_ONLY := $(BOARD_QTI_CAMERA_32BIT_ONLY)
+ LOCAL_CFLAGS+= -D_ANDROID_

@@ -1,0 +1,13 @@
+diff --git a/hardware/qcom/bt/msm8909/libbt-vendor/Android.mk b/hardware/qcom/bt/msm8909/libbt-vendor/Android.mk
+index c46ea64310886660b0a97133fa25df824c063251..81dce386fa027facf78c2ab8789bdb5418af656b 100644
+--- a/hardware/qcom/bt/msm8909/libbt-vendor/Android.mk
++++ b/hardware/qcom/bt/msm8909/libbt-vendor/Android.mk
+@@ -63,7 +63,7 @@ LOCAL_SHARED_LIBRARIES := \
+         libbtnv
+ 
+ LOCAL_MODULE := libbt-vendor
+-LOCAL_CLANG := false
++# picasso-8.1: clang обязателен; было LOCAL_CLANG := false
+ LOCAL_MODULE_TAGS := optional
+ LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+ LOCAL_MODULE_OWNER := qcom

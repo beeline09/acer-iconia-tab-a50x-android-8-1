@@ -1,0 +1,240 @@
+diff --git a/art/compiler/optimizing/code_generator_arm_vixl.cc b/art/compiler/optimizing/code_generator_arm_vixl.cc
+index b9d4700511380e47b222287f164fbef67fe7460f..e8fa80c4dc720f65aacd66c0b95828d577ca4267 100644
+--- a/art/compiler/optimizing/code_generator_arm_vixl.cc
++++ b/art/compiler/optimizing/code_generator_arm_vixl.cc
+@@ -2521,10 +2521,11 @@ CodeGeneratorARMVIXL::CodeGeneratorARMVIXL(HGraph* graph,
+                          graph->GetArena()->Adapter(kArenaAllocCodeGenerator)) {
+   // Always save the LR register to mimic Quick.
+   AddAllocatedRegister(Location::RegisterLocation(LR));
+-  // Give D30 and D31 as scratch register to VIXL. The register allocator only works on
+-  // S0-S31, which alias to D0-D15.
+-  GetVIXLAssembler()->GetScratchVRegisterList()->Combine(d31);
+-  GetVIXLAssembler()->GetScratchVRegisterList()->Combine(d30);
++  // PICASSO: Tegra 2 (Cortex-A9) имеет VFPv3-D16 — регистров D16–D31 не существует, и команда
++  // с ними вызывает исключение неопределённой инструкции. В AOSP VIXL получает здесь D30 и D31
++  // как временные (распределитель занят только S0–S31, которые совпадают с D0–D15). Для этого
++  // устройства временный VFP-регистр не выдаётся, а обмены в ParallelMoveResolverARMVIXL
++  // выполняются через ip и стек.
+ }
+ 
+ void JumpTableARMVIXL::EmitTable(CodeGeneratorARMVIXL* codegen) {
+@@ -7043,9 +7044,13 @@ void ParallelMoveResolverARMVIXL::EmitMove(size_t index) {
+     }
+   } else if (source.IsDoubleStackSlot()) {
+     if (destination.IsDoubleStackSlot()) {
+-      vixl32::DRegister temp = temps.AcquireD();
+-      GetAssembler()->LoadDFromOffset(temp, sp, source.GetStackIndex());
+-      GetAssembler()->StoreDToOffset(temp, sp, destination.GetStackIndex());
++      // PICASSO: копия в два слова через временный регистр общего назначения — временный
++      // VFP-регистр недоступен (VFPv3-D16, см. конструктор).
++      vixl32::Register temp = temps.Acquire();
++      GetAssembler()->LoadFromOffset(kLoadWord, temp, sp, source.GetStackIndex());
++      GetAssembler()->StoreToOffset(kStoreWord, temp, sp, destination.GetStackIndex());
++      GetAssembler()->LoadFromOffset(kLoadWord, temp, sp, source.GetStackIndex() + kArmWordSize);
++      GetAssembler()->StoreToOffset(kStoreWord, temp, sp, destination.GetStackIndex() + kArmWordSize);
+     } else if (destination.IsRegisterPair()) {
+       DCHECK(ExpectedPairLayout(destination));
+       GetAssembler()->LoadFromOffset(
+@@ -7185,26 +7190,46 @@ void ParallelMoveResolverARMVIXL::EmitSwap(size_t index) {
+     __ Vmov(SRegisterFrom(source), SRegisterFrom(destination));
+     __ Vmov(SRegisterFrom(destination), temp);
+   } else if (source.IsRegisterPair() && destination.IsRegisterPair()) {
+-    vixl32::DRegister temp = temps.AcquireD();
+-    __ Vmov(temp, LowRegisterFrom(source), HighRegisterFrom(source));
+-    __ Mov(LowRegisterFrom(source), LowRegisterFrom(destination));
+-    __ Mov(HighRegisterFrom(source), HighRegisterFrom(destination));
+-    __ Vmov(LowRegisterFrom(destination), HighRegisterFrom(destination), temp);
++    // PICASSO: без временного VFP-регистра (VFPv3-D16, см. конструктор) — обмен пары
++    // через исключающее ИЛИ, по три команды на каждое слово.
++    vixl32::Register src_low = LowRegisterFrom(source);
++    vixl32::Register src_high = HighRegisterFrom(source);
++    vixl32::Register dst_low = LowRegisterFrom(destination);
++    vixl32::Register dst_high = HighRegisterFrom(destination);
++    __ Eor(src_low, src_low, dst_low);
++    __ Eor(dst_low, dst_low, src_low);
++    __ Eor(src_low, src_low, dst_low);
++    __ Eor(src_high, src_high, dst_high);
++    __ Eor(dst_high, dst_high, src_high);
++    __ Eor(src_high, src_high, dst_high);
+   } else if (source.IsRegisterPair() || destination.IsRegisterPair()) {
+     vixl32::Register low_reg = LowRegisterFrom(source.IsRegisterPair() ? source : destination);
++    vixl32::Register high_reg(low_reg.GetCode() + 1);
+     int mem = source.IsRegisterPair() ? destination.GetStackIndex() : source.GetStackIndex();
+     DCHECK(ExpectedPairLayout(source.IsRegisterPair() ? source : destination));
+-    vixl32::DRegister temp = temps.AcquireD();
+-    __ Vmov(temp, low_reg, vixl32::Register(low_reg.GetCode() + 1));
+-    GetAssembler()->LoadFromOffset(kLoadWordPair, low_reg, sp, mem);
+-    GetAssembler()->StoreDToOffset(temp, sp, mem);
++    // PICASSO: обмен со стеком по слову через ip (как Exchange(Register, int) для одного слова).
++    vixl32::Register temp = temps.Acquire();
++    __ Mov(temp, low_reg);
++    GetAssembler()->LoadFromOffset(kLoadWord, low_reg, sp, mem);
++    GetAssembler()->StoreToOffset(kStoreWord, temp, sp, mem);
++    __ Mov(temp, high_reg);
++    GetAssembler()->LoadFromOffset(kLoadWord, high_reg, sp, mem + kArmWordSize);
++    GetAssembler()->StoreToOffset(kStoreWord, temp, sp, mem + kArmWordSize);
+   } else if (source.IsFpuRegisterPair() && destination.IsFpuRegisterPair()) {
+     vixl32::DRegister first = DRegisterFrom(source);
+     vixl32::DRegister second = DRegisterFrom(destination);
+-    vixl32::DRegister temp = temps.AcquireD();
+-    __ Vmov(temp, first);
+-    __ Vmov(first, second);
+-    __ Vmov(second, temp);
++    // PICASSO: обмен двойных регистров через их половины (S-регистры) и ip.
++    vixl32::Register temp = temps.Acquire();
++    vixl32::SRegister first_low(first.GetCode() * 2);
++    vixl32::SRegister first_high(first.GetCode() * 2 + 1);
++    vixl32::SRegister second_low(second.GetCode() * 2);
++    vixl32::SRegister second_high(second.GetCode() * 2 + 1);
++    __ Vmov(temp, first_low);
++    __ Vmov(first_low, second_low);
++    __ Vmov(second_low, temp);
++    __ Vmov(temp, first_high);
++    __ Vmov(first_high, second_high);
++    __ Vmov(second_high, temp);
+   } else if (source.IsFpuRegisterPair() || destination.IsFpuRegisterPair()) {
+     vixl32::DRegister reg = source.IsFpuRegisterPair()
+         ? DRegisterFrom(source)
+@@ -7212,10 +7237,23 @@ void ParallelMoveResolverARMVIXL::EmitSwap(size_t index) {
+     int mem = source.IsFpuRegisterPair()
+         ? destination.GetStackIndex()
+         : source.GetStackIndex();
+-    vixl32::DRegister temp = temps.AcquireD();
+-    __ Vmov(temp, reg);
+-    GetAssembler()->LoadDFromOffset(reg, sp, mem);
+-    GetAssembler()->StoreDToOffset(temp, sp, mem);
++    // PICASSO: обмен через ip и второй временный регистр (при необходимости вытесненный в стек),
++    // по образцу Exchange(int, int).
++    vixl32::Register temp = temps.Acquire();
++    ScratchRegisterScope ensure_scratch(
++        this, temp.GetCode(), r0.GetCode(), codegen_->GetNumberOfCoreRegisters());
++    vixl32::Register temp2(ensure_scratch.GetRegister());
++    int stack_offset = ensure_scratch.IsSpilled() ? kArmWordSize : 0;
++    vixl32::SRegister reg_low(reg.GetCode() * 2);
++    vixl32::SRegister reg_high(reg.GetCode() * 2 + 1);
++    __ Vmov(temp, reg_low);
++    GetAssembler()->LoadFromOffset(kLoadWord, temp2, sp, mem + stack_offset);
++    __ Vmov(reg_low, temp2);
++    GetAssembler()->StoreToOffset(kStoreWord, temp, sp, mem + stack_offset);
++    __ Vmov(temp, reg_high);
++    GetAssembler()->LoadFromOffset(kLoadWord, temp2, sp, mem + stack_offset + kArmWordSize);
++    __ Vmov(reg_high, temp2);
++    GetAssembler()->StoreToOffset(kStoreWord, temp, sp, mem + stack_offset + kArmWordSize);
+   } else if (source.IsFpuRegister() || destination.IsFpuRegister()) {
+     vixl32::SRegister reg = source.IsFpuRegister()
+         ? SRegisterFrom(source)
+@@ -7228,12 +7266,10 @@ void ParallelMoveResolverARMVIXL::EmitSwap(size_t index) {
+     GetAssembler()->LoadSFromOffset(reg, sp, mem);
+     GetAssembler()->StoreToOffset(kStoreWord, temp, sp, mem);
+   } else if (source.IsDoubleStackSlot() && destination.IsDoubleStackSlot()) {
+-    vixl32::DRegister temp1 = temps.AcquireD();
+-    vixl32::DRegister temp2 = temps.AcquireD();
+-    __ Vldr(temp1, MemOperand(sp, source.GetStackIndex()));
+-    __ Vldr(temp2, MemOperand(sp, destination.GetStackIndex()));
+-    __ Vstr(temp1, MemOperand(sp, destination.GetStackIndex()));
+-    __ Vstr(temp2, MemOperand(sp, source.GetStackIndex()));
++    // PICASSO: обмен двух слов стековых слотов штатным Exchange(int, int) — без VFP-регистров.
++    Exchange(source.GetStackIndex(), destination.GetStackIndex());
++    Exchange(source.GetStackIndex() + kArmWordSize,
++             destination.GetStackIndex() + kArmWordSize);
+   } else {
+     LOG(FATAL) << "Unimplemented" << source << " <-> " << destination;
+   }
+diff --git a/art/compiler/optimizing/intrinsics_arm_vixl.cc b/art/compiler/optimizing/intrinsics_arm_vixl.cc
+index 8b4044d69bc7bc4de129fe6415425eee816909a8..e08f3a27618ad83b0c0ea4d0625a0ce427e4367d 100644
+--- a/art/compiler/optimizing/intrinsics_arm_vixl.cc
++++ b/art/compiler/optimizing/intrinsics_arm_vixl.cc
+@@ -2782,49 +2782,25 @@ void IntrinsicCodeGeneratorARMVIXL::VisitShortReverseBytes(HInvoke* invoke) {
+   __ Revsh(OutputRegister(invoke), InputRegisterAt(invoke, 0));
+ }
+ 
+-static void GenBitCount(HInvoke* instr, Primitive::Type type, ArmVIXLAssembler* assembler) {
+-  DCHECK(Primitive::IsIntOrLongType(type)) << type;
+-  DCHECK_EQ(instr->GetType(), Primitive::kPrimInt);
+-  DCHECK_EQ(Primitive::PrimitiveKind(instr->InputAt(0)->GetType()), type);
++// PICASSO: интринсики Integer.bitCount и Long.bitCount на ARM32 реализованы через Advanced SIMD
++// (vcnt/vpaddl). У Tegra 2 (Cortex-A9) NEON нет — такая инструкция вызывает SIGILL (например, в
++// BitSet.cardinality() при старте system_server). ART для ARM32 не имеет признака наличия NEON,
++// поэтому интринсик отключён: без назначенных локаций вызывается обычная реализация метода.
+ 
+-  bool is_long = type == Primitive::kPrimLong;
+-  LocationSummary* locations = instr->GetLocations();
+-  Location in = locations->InAt(0);
+-  vixl32::Register src_0 = is_long ? LowRegisterFrom(in) : RegisterFrom(in);
+-  vixl32::Register src_1 = is_long ? HighRegisterFrom(in) : src_0;
+-  vixl32::SRegister tmp_s = LowSRegisterFrom(locations->GetTemp(0));
+-  vixl32::DRegister tmp_d = DRegisterFrom(locations->GetTemp(0));
+-  vixl32::Register  out_r = OutputRegister(instr);
+-
+-  // Move data from core register(s) to temp D-reg for bit count calculation, then move back.
+-  // According to Cortex A57 and A72 optimization guides, compared to transferring to full D-reg,
+-  // transferring data from core reg to upper or lower half of vfp D-reg requires extra latency,
+-  // That's why for integer bit count, we use 'vmov d0, r0, r0' instead of 'vmov d0[0], r0'.
+-  __ Vmov(tmp_d, src_1, src_0);     // Temp DReg |--src_1|--src_0|
+-  __ Vcnt(Untyped8, tmp_d, tmp_d);  // Temp DReg |c|c|c|c|c|c|c|c|
+-  __ Vpaddl(U8, tmp_d, tmp_d);      // Temp DReg |--c|--c|--c|--c|
+-  __ Vpaddl(U16, tmp_d, tmp_d);     // Temp DReg |------c|------c|
+-  if (is_long) {
+-    __ Vpaddl(U32, tmp_d, tmp_d);   // Temp DReg |--------------c|
+-  }
+-  __ Vmov(out_r, tmp_s);
+-}
+-
+-void IntrinsicLocationsBuilderARMVIXL::VisitIntegerBitCount(HInvoke* invoke) {
+-  CreateIntToIntLocations(arena_, invoke);
+-  invoke->GetLocations()->AddTemp(Location::RequiresFpuRegister());
++void IntrinsicLocationsBuilderARMVIXL::VisitIntegerBitCount(HInvoke* invoke ATTRIBUTE_UNUSED) {
+ }
+ 
+-void IntrinsicCodeGeneratorARMVIXL::VisitIntegerBitCount(HInvoke* invoke) {
+-  GenBitCount(invoke, Primitive::kPrimInt, GetAssembler());
++void IntrinsicCodeGeneratorARMVIXL::VisitIntegerBitCount(HInvoke* invoke ATTRIBUTE_UNUSED) {
++  LOG(FATAL) << "Integer.bitCount intrinsic is disabled on ARM";
++  UNREACHABLE();
+ }
+ 
+-void IntrinsicLocationsBuilderARMVIXL::VisitLongBitCount(HInvoke* invoke) {
+-  VisitIntegerBitCount(invoke);
++void IntrinsicLocationsBuilderARMVIXL::VisitLongBitCount(HInvoke* invoke ATTRIBUTE_UNUSED) {
+ }
+ 
+-void IntrinsicCodeGeneratorARMVIXL::VisitLongBitCount(HInvoke* invoke) {
+-  GenBitCount(invoke, Primitive::kPrimLong, GetAssembler());
++void IntrinsicCodeGeneratorARMVIXL::VisitLongBitCount(HInvoke* invoke ATTRIBUTE_UNUSED) {
++  LOG(FATAL) << "Long.bitCount intrinsic is disabled on ARM";
++  UNREACHABLE();
+ }
+ 
+ void IntrinsicLocationsBuilderARMVIXL::VisitStringGetCharsNoCheck(HInvoke* invoke) {
+diff --git a/art/compiler/optimizing/loop_optimization.cc b/art/compiler/optimizing/loop_optimization.cc
+index 422e58debb5574f48b8e9b8b98d609139ce1b3bf..b44ff3b0d06308a33ddb94e80b3f38b0b48e10e3 100644
+--- a/art/compiler/optimizing/loop_optimization.cc
++++ b/art/compiler/optimizing/loop_optimization.cc
+@@ -1097,23 +1097,10 @@ bool HLoopOptimization::TrySetVectorType(Primitive::Type type, uint64_t* restric
+   switch (compiler_driver_->GetInstructionSet()) {
+     case kArm:
+     case kThumb2:
+-      // Allow vectorization for all ARM devices, because Android assumes that
+-      // ARM 32-bit always supports advanced SIMD.
+-      switch (type) {
+-        case Primitive::kPrimBoolean:
+-        case Primitive::kPrimByte:
+-          *restrictions |= kNoDiv;
+-          return TrySetVectorLength(8);
+-        case Primitive::kPrimChar:
+-        case Primitive::kPrimShort:
+-          *restrictions |= kNoDiv | kNoStringCharAt;
+-          return TrySetVectorLength(4);
+-        case Primitive::kPrimInt:
+-          *restrictions |= kNoDiv;
+-          return TrySetVectorLength(2);
+-        default:
+-          break;
+-      }
++      // PICASSO: Tegra 2 (Cortex-A9) без NEON. В AOSP векторизация разрешена для всех
++      // ARM32-устройств («Android assumes that ARM 32-bit always supports advanced SIMD»),
++      // но команда Advanced SIMD, выданная векторизатором, на этом процессоре вызывает
++      // исключение неопределённой инструкции (SIGILL в zygote при исполнении boot-образа).
+       return false;
+     case kArm64:
+       // Allow vectorization for all ARM devices, because Android assumes that

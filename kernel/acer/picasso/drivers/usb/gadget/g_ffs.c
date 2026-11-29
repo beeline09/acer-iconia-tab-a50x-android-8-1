@@ -49,6 +49,15 @@ static int eth_bind_config(struct usb_configuration *c, u8 ethaddr[ETH_ALEN]);
 
 #include "f_fs.c"
 
+/*
+ * PICASSO PORT: при сборке с составным гаджетом Android (USB_G_ANDROID) файл f_fs.c используется
+ * как библиотека — единственный экземпляр FunctionFS и колбэки functionfs_*_callback
+ * предоставляет android.c, поэтому автономный драйвер g_ffs не собирается.
+ */
+#ifdef CONFIG_USB_G_ANDROID
+MODULE_LICENSE("GPL");
+#else
+
 #define DRIVER_NAME	"g_ffs"
 #define DRIVER_DESC	"USB Function Filesystem"
 #define DRIVER_VERSION	"24 Aug 2004"
@@ -477,3 +486,5 @@ static int eth_bind_config(struct usb_configuration *c, u8 ethaddr[ETH_ALEN])
 }
 
 #endif
+
+#endif /* CONFIG_USB_G_ANDROID */

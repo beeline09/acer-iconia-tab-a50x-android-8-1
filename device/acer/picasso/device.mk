@@ -8,7 +8,14 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.carrier=wifi-only \
     ro.hardware=picasso
 
-# Phase 1b-3: ramdisk init files, wifi nvram, touch idc
+# Файлы ramdisk, калибровки Wi-Fi, описание сенсорного экрана
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/fstab.picasso:root/fstab.picasso
+
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.carrier=wifi-only \
+    ro.hardware=picasso
+
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/init.picasso.rc:root/init.picasso.rc \
     $(LOCAL_PATH)/rootdir/etc/init.picasso.usb.rc:root/init.picasso.usb.rc \
@@ -16,26 +23,19 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/bcm4329.cal:system/etc/wifi/bcm4329.cal \
     $(LOCAL_PATH)/idc/atmel-maxtouch.idc:system/usr/idc/atmel-maxtouch.idc
 
-# Wi-Fi firmware is a device-extracted Broadcom blob (not distributable in trees).
-# Drop fw_bcm4329.bin into device/acer/picasso/wifi/ (adb pull from the old ROM)
-# and it gets installed automatically.
-ifneq (,$(wildcard $(LOCAL_PATH)/wifi/fw_bcm4329.bin))
+# Прошивки и калибровка Broadcom BCM4329 (Wi-Fi, Bluetooth) — проприетарные файлы устройства,
+# извлекаются extract-blobs.sh в vendor/acer/picasso/proprietary
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/wifi/fw_bcm4329.bin:system/etc/firmware/fw_bcm4329.bin
-endif
-
-# Phase 2 (from live device): wifi fw/nvram/BT, keylayout, terminal, adb over network
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/wifi/fw_bcmdhd.bin:system/vendor/firmware/fw_bcmdhd.bin \
-    $(LOCAL_PATH)/wifi/fw_bcmdhd_apsta.bin:system/vendor/firmware/fw_bcmdhd_apsta.bin \
-    $(LOCAL_PATH)/wifi/bcm4329.hcd:system/etc/firmware/bcm4329.hcd \
+    vendor/acer/picasso/proprietary/etc/firmware/fw_bcmdhd.bin:system/vendor/firmware/fw_bcmdhd.bin \
+    vendor/acer/picasso/proprietary/etc/firmware/fw_bcmdhd_apsta.bin:system/vendor/firmware/fw_bcmdhd_apsta.bin \
+    vendor/acer/picasso/proprietary/etc/firmware/bcm4329.hcd:system/etc/firmware/bcm4329.hcd \
     $(LOCAL_PATH)/keylayout/gpio-keys.kl:system/usr/keylayout/gpio-keys.kl
 
-# Root terminal on device (userdebug su) and network adb (USB port is dead)
+# Терминал (su в userdebug) и adb по сети
 PRODUCT_PACKAGES += Terminal
 PRODUCT_PROPERTY_OVERRIDES += persist.adb.tcp.port=5555
 
-# Variant A (decatf p4 mirror): single-origin NVIDIA graphics stack (vendor/samsung/p4)
+# Графический стек NVIDIA: hwcomposer и gralloc (второй экземпляр gralloc — под именем picasso)
 PRODUCT_COPY_FILES += \
     vendor/acer/picasso/proprietary/lib/hw/hwcomposer.tegra_v0.so:system/lib/hw/hwcomposer.tegra_v0.so \
     vendor/acer/picasso/proprietary/lib/hw/gralloc.tegra.so:system/lib/hw/gralloc.tegra.so \
@@ -171,3 +171,40 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/cacerts/fd08c599.0:system/etc/security/cacerts/fd08c599.0 \
     $(LOCAL_PATH)/cacerts/fde84897.0:system/etc/security/cacerts/fde84897.0 \
     $(LOCAL_PATH)/cacerts/ffa7f1eb.0:system/etc/security/cacerts/ffa7f1eb.0
+
+# PICASSO 8.1: HIDL-обёртки, которых требует каркас 8.1. Обёртки работают поверх
+# старых модулей gralloc.tegra.so и audio.primary.tegra.so; keymaster — программный.
+# light, power и vibrator — типовые обёртки AOSP поверх модулей lights.picasso.so, power.p3.so
+# и vibrator.default.so: без них служба подсветки не управляет яркостью, а power HAL отсутствует.
+PRODUCT_PACKAGES += \
+    android.hardware.graphics.allocator@2.0-service \
+    android.hardware.graphics.allocator@2.0-impl \
+    android.hardware.graphics.mapper@2.0-impl \
+    android.hardware.audio@2.0-service \
+    android.hardware.audio@2.0-impl \
+    android.hardware.audio.effect@2.0-impl \
+    android.hardware.keymaster@3.0-service \
+    android.hardware.keymaster@3.0-impl \
+    android.hardware.light@2.0-service \
+    android.hardware.light@2.0-impl \
+    android.hardware.power@1.0-service \
+    android.hardware.power@1.0-impl \
+    android.hardware.vibrator@1.0-service \
+    android.hardware.vibrator@1.0-impl
+
+# PICASSO: датчики (Invensense MPL поверх MPU3050: акселерометр KXTF9, компас AK8975, освещённость AL3000A)
+# обслуживает модуль sensors.tegra.so из прошивки Acer; сам модуль и libakm.so ставятся сборкой
+# (vendor/acer/picasso/picasso-vendor.mk), если их файлы извлечены с устройства. HIDL-обёртка
+# android.hardware.sensors@1.0-service не включена: модуль завершается аварийно (вызов по нулевому
+# указателю) при отключении датчика освещённости из процесса-службы, чем вызывает перезапуск system_server.
+# До включения обёртки не объявляется и наличие компаса.
+#PRODUCT_PACKAGES += \
+#    android.hardware.sensors@1.0-service \
+#    android.hardware.sensors@1.0-impl
+#PRODUCT_COPY_FILES += \
+#    frameworks/native/data/etc/android.hardware.sensor.compass.xml:system/etc/permissions/android.hardware.sensor.compass.xml
+
+# PICASSO 8.1: конфигурация звуковых эффектов в XML (её читает обёртка audio.effect@2.0;
+# прежний audio_effects.conf каркас 8.1 не читает). Библиотеки эффектов — программные из AOSP
+# (system/vendor/lib/soundfx), им нужны те же UUID, что были в conf.
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/audio_effects.xml:system/vendor/etc/audio_effects.xml
